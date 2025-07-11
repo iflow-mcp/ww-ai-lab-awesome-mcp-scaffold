@@ -1,6 +1,5 @@
 ---
 description: MCP 服务器测试模式与调试指南：单元测试模式、工具 (Tools) 测试、资源 (Resources) 测试；MCP 协议测试、HTTP 端点测试、
-globs: 
 alwaysApply: false
 ---
 # MCP 服务器测试模式与调试指南
@@ -10,23 +9,61 @@ alwaysApply: false
 
 ## 单元测试模式
 
-### 1. 工具 (Tools) 测试
+### 1. 工具 (Tools) 测试 - ⭐ outputSchema 强制要求
+
+#### ✅ 标准工具测试模板（必须包含 outputSchema 验证）
 ```python
 import pytest
 from unittest.mock import AsyncMock, patch
 from server.tools.example_tool import example_tool
+from server.models.responses import CalculationResult, ErrorResult
 
 @pytest.mark.asyncio
 async def test_example_tool_success():
-    """测试工具正常执行"""
+    """测试工具正常执行和 outputSchema"""
     result = await example_tool("test_input")
-    assert result == "expected_output"
+    
+    # ⭐ CRITICAL: 验证返回类型是 Pydantic 模型
+    assert isinstance(result, (CalculationResult, ErrorResult))
+    assert hasattr(result, 'success')
+    assert hasattr(result, 'timestamp')
+    
+    # ⭐ CRITICAL: 验证 Pydantic 模型序列化/反序列化
+    validated = result.model_validate(result.model_dump())
+    assert validated == result
+    
+    # 验证业务逻辑
+    if isinstance(result, CalculationResult):
+        assert result.success is True
+        assert result.result is not None
+
+@pytest.mark.asyncio
+async def test_example_tool_outputschema_structure():
+    """⭐ 专门测试 outputSchema 结构"""
+    result = await example_tool("test_input")
+    
+    # 验证基础响应字段
+    assert hasattr(result, 'success')
+    assert hasattr(result, 'timestamp')
+    assert isinstance(result.success, bool)
+    
+    # 验证具体模型字段
+    if isinstance(result, CalculationResult):
+        assert hasattr(result, 'result')
+        assert hasattr(result, 'operation')
+        assert isinstance(result.result, (int, float))
+        assert isinstance(result.operation, str)
 
 @pytest.mark.asyncio
 async def test_example_tool_validation():
-    """测试输入验证"""
-    with pytest.raises(ValueError, match="Invalid input"):
-        await example_tool("")
+    """测试输入验证和错误响应"""
+    result = await example_tool("")
+    
+    # ⭐ 错误也必须返回结构化响应
+    assert isinstance(result, ErrorResult)
+    assert result.success is False
+    assert result.error_type is not None
+    assert result.error_message is not None
 
 @pytest.mark.asyncio
 async def test_example_tool_with_mock():
@@ -37,16 +74,40 @@ async def test_example_tool_with_mock():
         result = await example_tool("test_input")
         
         mock_api.assert_called_once_with("test_input")
-        assert result["status"] == "success"
+        
+        # ⭐ 验证模拟调用也返回正确的结构
+        assert isinstance(result, (CalculationResult, ErrorResult))
+        if isinstance(result, CalculationResult):
+            assert result.success is True
 
 @pytest.mark.asyncio
 async def test_example_tool_error_handling():
-    """测试错误处理"""
+    """测试错误处理返回 ErrorResult"""
     with patch('server.tools.example_tool.external_api_call') as mock_api:
         mock_api.side_effect = ConnectionError("Network error")
         
-        with pytest.raises(RuntimeError, match="Tool execution failed"):
-            await example_tool("test_input")
+        result = await example_tool("test_input")
+        
+        # ⭐ 错误必须返回 ErrorResult，不能抛出异常
+        assert isinstance(result, ErrorResult)
+        assert result.success is False
+        assert "Network error" in result.error_message
+        assert result.error_type == "ConnectionError"
+
+@pytest.mark.asyncio 
+async def test_tool_json_schema_generation():
+    """⭐ 测试工具的 JSON Schema 自动生成"""
+    from server.tools.example_tool import example_tool
+    
+    # 获取函数的返回类型注解
+    return_annotation = example_tool.__annotations__.get('return')
+    assert return_annotation is not None
+    
+    # 验证返回类型是 Pydantic 模型
+    from pydantic import BaseModel
+    assert issubclass(return_annotation, BaseModel) or \
+           (hasattr(return_annotation, '__origin__') and 
+            all(issubclass(arg, BaseModel) for arg in return_annotation.__args__))
 ```
 
 ### 2. 资源 (Resources) 测试

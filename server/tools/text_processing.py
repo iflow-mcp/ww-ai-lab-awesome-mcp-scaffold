@@ -8,28 +8,30 @@ import re
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
+from ..models.responses import TextAnalysisResult, CaseConversionResult, ExtractionResult, SimpleResult
 
 
 def register_text_tools(mcp: FastMCP) -> None:
     """注册文本处理相关的工具"""
 
     @mcp.tool(title="Count Words", description="Count words in text")
-    def count_words(text: str) -> dict[str, int]:
+    def count_words(text: str) -> TextAnalysisResult:
         """Count the number of words, characters, and lines in text."""
         words = len(text.split())
         characters = len(text)
         characters_no_spaces = len(text.replace(" ", ""))
         lines = len(text.split("\n"))
 
-        return {
-            "words": words,
-            "characters": characters,
-            "characters_no_spaces": characters_no_spaces,
-            "lines": lines
-        }
+        return TextAnalysisResult(
+            success=True,
+            words=words,
+            characters=characters,
+            characters_no_spaces=characters_no_spaces,
+            lines=lines
+        )
 
     @mcp.tool(title="Convert Case", description="Convert text case")
-    def convert_case(text: str, case_type: str) -> str:
+    def convert_case(text: str, case_type: str) -> CaseConversionResult:
         """
         Convert text to different cases.
         
@@ -40,32 +42,53 @@ def register_text_tools(mcp: FastMCP) -> None:
         case_type = case_type.lower()
 
         if case_type == "upper":
-            return text.upper()
+            converted = text.upper()
         elif case_type == "lower":
-            return text.lower()
+            converted = text.lower()
         elif case_type == "title":
-            return text.title()
+            converted = text.title()
         elif case_type == "capitalize":
-            return text.capitalize()
+            converted = text.capitalize()
         else:
             raise ValueError("Invalid case_type. Use: upper, lower, title, or capitalize")
+        
+        return CaseConversionResult(
+            success=True,
+            original=text,
+            converted=converted,
+            case_type=case_type
+        )
 
     @mcp.tool(title="Extract Emails", description="Extract email addresses from text")
-    def extract_emails(text: str) -> list[str]:
+    def extract_emails(text: str) -> ExtractionResult:
         """Extract all email addresses from the given text."""
         email_pattern = r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b'
         emails = re.findall(email_pattern, text)
-        return list(set(emails))  # Remove duplicates
+        unique_emails = list(set(emails))  # Remove duplicates
+        
+        return ExtractionResult(
+            success=True,
+            matches=unique_emails,
+            count=len(unique_emails),
+            pattern="email"
+        )
 
     @mcp.tool(title="Extract URLs", description="Extract URLs from text")
-    def extract_urls(text: str) -> list[str]:
+    def extract_urls(text: str) -> ExtractionResult:
         """Extract all URLs from the given text."""
         url_pattern = r'http[s]?://(?:[a-zA-Z]|[0-9]|[$-_@.&+]|[!*\\(\\),]|(?:%[0-9a-fA-F][0-9a-fA-F]))+'
         urls = re.findall(url_pattern, text)
-        return list(set(urls))  # Remove duplicates
+        unique_urls = list(set(urls))  # Remove duplicates
+        
+        return ExtractionResult(
+            success=True,
+            matches=unique_urls,
+            count=len(unique_urls),
+            pattern="url"
+        )
 
     @mcp.tool(title="Replace Text", description="Replace text with regex support")
-    def replace_text(text: str, pattern: str, replacement: str, use_regex: bool = False) -> str:
+    def replace_text(text: str, pattern: str, replacement: str, use_regex: bool = False) -> SimpleResult:
         """
         Replace text using simple string replacement or regex.
         
@@ -76,18 +99,29 @@ def register_text_tools(mcp: FastMCP) -> None:
             use_regex: Whether to use regex for pattern matching
         """
         if use_regex:
-            return re.sub(pattern, replacement, text)
+            result = re.sub(pattern, replacement, text)
         else:
-            return text.replace(pattern, replacement)
+            result = text.replace(pattern, replacement)
+        
+        return SimpleResult(
+            success=True,
+            result=result,
+            details=f"Replaced '{pattern}' with '{replacement}' using {'regex' if use_regex else 'simple'} matching"
+        )
 
     @mcp.tool(title="Clean Text", description="Clean and normalize text")
-    def clean_text(text: str) -> str:
+    def clean_text(text: str) -> SimpleResult:
         """Clean text by removing extra whitespace and normalizing."""
         # Remove extra whitespace
         cleaned = re.sub(r'\s+', ' ', text)
         # Strip leading/trailing whitespace
         cleaned = cleaned.strip()
-        return cleaned
+        
+        return SimpleResult(
+            success=True,
+            result=cleaned,
+            details="Removed extra whitespace and normalized text"
+        )
 
     @mcp.tool(title="Generate Slug", description="Generate URL-friendly slug from text")
     def generate_slug(text: str) -> str:

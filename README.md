@@ -6,7 +6,8 @@
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10+-blue.svg)](https://python.org)
-[![MCP](https://img.shields.io/badge/MCP-v1.10.1-green.svg)](https://modelcontextprotocol.io)
+[![MCP](https://img.shields.io/badge/MCP-v1.11.0-green.svg)](https://modelcontextprotocol.io)
+[![outputSchema](https://img.shields.io/badge/outputSchema-✅%20Supported-brightgreen.svg)](https://modelcontextprotocol.io)
 [![Streamable HTTP](https://img.shields.io/badge/Transport-Streamable%20HTTP-orange.svg)](https://modelcontextprotocol.io)
 [![Docker](https://img.shields.io/badge/Docker-Production%20Ready-blue.svg)](docs/DOCKER_OPTIMIZATION.md)
 
@@ -17,7 +18,8 @@
 - 🚀 **5分钟启动**：从零到运行的完整 MCP 服务器
 - 🤖 **10分钟MCP开发**：内置提示词和范例，基于 Cursor IDE 一句话完成MCP Server tools开发
 - 🏭 **生产级架构**：经过验证的高性能部署方案
-- 📚 **最佳实践内置**：遵循官方 MCP SDK v1.10.1 规范
+- 📚 **最佳实践内置**：遵循官方 MCP SDK v1.11.0 规范
+- ⭐ **outputSchema 支持**：所有工具默认支持结构化输出和 JSON Schema 自动生成
 
 ## ✨ 核心优势
 
@@ -28,7 +30,8 @@
 - **错误自动修复**：智能识别并修复常见问题
 
 ### ⚡ 开箱即用的完整功能
-- **12+ 示例工具**：计算器、文本处理、文件操作等
+- **24+ 示例工具**：计算器、文本处理、文件操作等，全部支持 outputSchema
+- **结构化响应**：所有工具返回 Pydantic 模型，自动生成 JSON Schema
 - **多种资源类型**：系统信息、配置数据等
 - **提示模板**：代码审查、数据分析等场景
 - **REST API 端点**：支持外挂完整的 HTTP API 支持，便于与不支持MCP的平台对接
@@ -153,12 +156,12 @@ def get_weather(location: str, units: str = "metric") -> Dict[str, Any]:
 
 **添加资源** - 继续对话：
 ```
-"为天气工具添加一个配置资源，支持 API 密钥管理"
+"为天气工具添加一个配置资源，支持 API 密钥管理，一步一步努力完成目标"
 ```
 
 **生成测试** - 一键生成：
 ```
-"为天气工具生成完整的测试用例"
+"为天气工具生成完整的测试用例，一步一步努力完成目标"
 ```
 
 ### 三套专业规则
@@ -194,10 +197,16 @@ docker-compose up -d
 
 ## 📊 内置示例功能
 
-### 🛠️ Tools (工具)
+### 🛠️ Tools (工具) - ⭐ 全面支持 outputSchema
 - **计算器**：基础数学运算、BMI计算、百分比计算
 - **文本处理**：单词统计、格式转换、正则提取
 - **文件操作**：安全的文件读写、JSON处理
+
+**🎯 outputSchema 核心功能**：
+- **自动 Schema 生成**：获取工具信息时，自动包含工具响应参数的 JSON Schema
+- **结构化输出**：工具返回标准化的 Pydantic 模型，确保类型安全
+- **双重兼容**：同时提供结构化内容和传统文本内容，确保向后兼容
+- **开发者友好**：基于返回类型注解自动生成 Schema，无需手动维护
 
 ### 📡 Resources (资源)
 - **系统信息**：CPU、内存、磁盘状态监控
@@ -245,7 +254,10 @@ curl -X POST http://localhost:8000/mcp \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 
-# 4. 可选的健康检查 (非MCP协议)
+# 4. ⭐ outputSchema 验证 - 获取工具信息时包含响应参数 Schema
+echo '{"jsonrpc":"2.0","id":4,"method":"tools/list"}' | python run.py | jq '.result.tools[0].outputSchema'
+
+# 5. 可选的健康检查 (非MCP协议)
 curl http://localhost:8000/health
 ```
 

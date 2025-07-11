@@ -6,7 +6,8 @@ English | [中文](README.md)
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.10+-blue.svg)](https://python.org)
-[![MCP](https://img.shields.io/badge/MCP-v1.10.1-green.svg)](https://modelcontextprotocol.io)
+[![MCP](https://img.shields.io/badge/MCP-v1.11.0-green.svg)](https://modelcontextprotocol.io)
+[![outputSchema](https://img.shields.io/badge/outputSchema-✅%20Supported-brightgreen.svg)](https://modelcontextprotocol.io)
 [![Streamable HTTP](https://img.shields.io/badge/Transport-Streamable%20HTTP-orange.svg)](https://modelcontextprotocol.io)
 [![Docker](https://img.shields.io/badge/Docker-Production%20Ready-blue.svg)](docs/DOCKER_OPTIMIZATION_EN.md)
 
@@ -17,7 +18,8 @@ English | [中文](README.md)
 - 🚀 **5-minute startup**: Complete MCP server from zero to running
 - 🤖 **10-minute MCP development**: Built-in prompts and examples, complete MCP Server tools development with one sentence based on Cursor IDE
 - 🏭 **Production-grade architecture**: Verified high-performance deployment solution
-- 📚 **Built-in best practices**: Following official MCP SDK v1.10.1 specifications
+- 📚 **Built-in best practices**: Following official MCP SDK v1.11.0 specifications
+- ⭐ **outputSchema support**: All tools support structured output and automatic JSON Schema generation by default
 
 ## ✨ Core Advantages
 
@@ -28,7 +30,8 @@ English | [中文](README.md)
 - **Automatic error fixing**: Intelligently identify and fix common issues
 
 ### ⚡ Complete Out-of-the-Box Functionality
-- **12+ example tools**: Calculator, text processing, file operations, etc.
+- **24+ example tools**: Calculator, text processing, file operations, etc., all supporting outputSchema
+- **Structured responses**: All tools return Pydantic models, automatically generating JSON Schema
 - **Multiple resource types**: System information, configuration data, etc.
 - **Prompt templates**: Code review, data analysis and other scenarios
 - **REST API endpoints**: Support for complete HTTP API integration, convenient for platforms that don't support MCP
@@ -204,10 +207,16 @@ docker-compose up -d
 
 ## 📊 Built-in Example Features
 
-### 🛠️ Tools
+### 🛠️ Tools - ⭐ Full outputSchema Support
 - **Calculator**: Basic math operations, BMI calculation, percentage calculation
 - **Text processing**: Word count, format conversion, regex extraction
 - **File operations**: Safe file read/write, JSON processing
+
+**🎯 outputSchema Core Features**:
+- **Automatic Schema Generation**: When fetching tool information, automatically includes JSON Schema for tool response parameters
+- **Structured Output**: Tools return standardized Pydantic models, ensuring type safety
+- **Dual Compatibility**: Provides both structured content and traditional text content for backward compatibility
+- **Developer Friendly**: Automatically generates Schema based on return type annotations, no manual maintenance required
 
 ### 📡 Resources
 - **System information**: CPU, memory, disk status monitoring
@@ -255,7 +264,10 @@ curl -X POST http://localhost:8000/mcp \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
 
-# 4. Optional health check (non-MCP protocol)
+# 4. ⭐ outputSchema verification - Tool information includes response parameter Schema
+echo '{"jsonrpc":"2.0","id":4,"method":"tools/list"}' | python run.py | jq '.result.tools[0].outputSchema'
+
+# 5. Optional health check (non-MCP protocol)
 curl http://localhost:8000/health
 ```
 

@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
+from ..models.responses import FileOperationResult, FileInfoResult, DirectoryResult, SimpleResult
 
 
 def register_file_tools(mcp: FastMCP) -> None:
@@ -29,7 +30,7 @@ def register_file_tools(mcp: FastMCP) -> None:
             raise ValueError(f"Access denied: Path {file_path} is outside safe directory")
 
     @mcp.tool(title="List Directory", description="List files and directories")
-    def list_directory(directory_path: str = ".") -> dict[str, list[str]]:
+    def list_directory(directory_path: str = ".") -> DirectoryResult:
         """
         List files and directories in the specified path.
         
@@ -53,11 +54,14 @@ def register_file_tools(mcp: FastMCP) -> None:
             elif item.is_dir():
                 directories.append(item.name)
 
-        return {
-            "files": sorted(files),
-            "directories": sorted(directories),
-            "path": directory_path
-        }
+        return DirectoryResult(
+            success=True,
+            path=directory_path,
+            files=sorted(files),
+            directories=sorted(directories),
+            total_files=len(files),
+            total_directories=len(directories)
+        )
 
     @mcp.tool(title="Read Text File", description="Read content of a text file")
     def read_text_file(file_path: str) -> dict[str, str]:
@@ -166,7 +170,7 @@ def register_file_tools(mcp: FastMCP) -> None:
         }
 
     @mcp.tool(title="File Info", description="Get file information")
-    def file_info(file_path: str) -> dict:
+    def file_info(file_path: str) -> FileInfoResult:
         """
         Get detailed information about a file or directory.
         
@@ -180,15 +184,16 @@ def register_file_tools(mcp: FastMCP) -> None:
 
         stat = safe_path.stat()
 
-        return {
-            "path": file_path,
-            "name": safe_path.name,
-            "type": "file" if safe_path.is_file() else "directory",
-            "size_bytes": stat.st_size,
-            "created": stat.st_ctime,
-            "modified": stat.st_mtime,
-            "exists": True
-        }
+        return FileInfoResult(
+            success=True,
+            path=file_path,
+            name=safe_path.name,
+            type="file" if safe_path.is_file() else "directory",
+            size_bytes=stat.st_size,
+            created=stat.st_ctime,
+            modified=stat.st_mtime,
+            exists=True
+        )
 
     @mcp.tool(title="Create Directory", description="Create a new directory")
     def create_directory(directory_path: str) -> dict[str, str]:
