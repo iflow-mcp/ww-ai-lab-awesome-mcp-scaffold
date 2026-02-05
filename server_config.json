@@ -1,0 +1,1 @@
+{"serverConfig": "{\"mcpServers\":{\"awesome-mcp-scaffold\":{\"command\":\"uvx\",\"args\":[\"--from\",\"iflow-mcp_ww-ai-lab-awesome-mcp-scaffold\",\"awesome-mcp\"],\"env\":{\"TRANSPORT\":\"stdio\"},\"values\":{}}}}"}
