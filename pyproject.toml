@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "awesome-mcp-scaffold"
+name = "iflow-mcp_ww-ai-lab-awesome-mcp-scaffold"
 version = "1.0.0"
 description = "一站式 MCP 服务器开发脚手架 - 基于 Cursor 的快速开发解决方案"
 readme = "README.md"
@@ -80,7 +80,7 @@ Repository = "https://github.com/WW-AI-Lab/Awesome-MCP-Scaffold"
 Issues = "https://github.com/WW-AI-Lab/Awesome-MCP-Scaffold/issues"
 
 [project.scripts]
-awesome-mcp = "server:main"
+awesome-mcp = "server.main:main"
 
 # Ruff 配置
 [tool.ruff]
@@ -162,3 +162,5 @@ exclude_lines = [
     "class .*\\bProtocol\\):",
     "@(abc\\.)?abstractmethod",
 ] 
+[tool.hatch.build.targets.wheel]
+packages = ["server"]
